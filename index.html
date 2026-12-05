@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>本地媒体库</title>
+<style>
+  :root{
+    --bg:#0e1014; --panel:#161a20; --card:#1b2028; --line:#262c36;
+    --txt:#e6e9ef; --dim:#8b94a3; --acc:#ff5c5c; --acc2:#59a7ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--txt);font:14px/1.5 "Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+  a{color:var(--acc2);text-decoration:none}
+  #app{display:flex;flex-direction:column;height:100vh}
+
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto}
+  .logo{font-size:17px;font-weight:700;letter-spacing:.5px}
+  .logo span{color:var(--acc)}
+  .stats{color:var(--dim);font-size:12px}
+  .tabs{display:flex;gap:6px;margin-left:12px}
+  .tab{padding:6px 14px;border-radius:999px;background:#20262f;color:var(--dim);cursor:pointer;font-size:13px;border:1px solid transparent;user-select:none}
+  .tab:hover{color:var(--txt)}
+  .tab.on{background:var(--acc);color:#fff;font-weight:600}
+  .spacer{flex:1}
+  input[type=search]{width:260px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#0b0d11;color:var(--txt);outline:none}
+  input[type=search]:focus{border-color:var(--acc2)}
+  select{padding:8px;border-radius:8px;background:#0b0d11;color:var(--txt);border:1px solid var(--line)}
+
+  #main{display:flex;flex:1;min-height:0}
+  aside{width:230px;flex:0 0 230px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+  .side-head{padding:12px 14px 8px;display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:12px}
+  .side-head b{color:var(--txt);font-size:13px}
+  .clear{color:var(--acc2);cursor:pointer}
+  #tagbox{overflow-y:auto;padding:4px 10px 16px;flex:1}
+  .tag{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:6px;cursor:pointer;color:#c3cad6;font-size:13px}
+  .tag:hover{background:#20262f}
+  .tag.on{background:#2a1d22;color:#ffb3b3;box-shadow:inset 2px 0 0 var(--acc)}
+  .tag small{color:var(--dim);font-size:11px;margin-left:6px}
+  .tag.on small{color:#ff8f8f}
+  .tag .n{color:#5d6673;font-size:11px}
+
+  #list{flex:1;overflow-y:auto;padding:16px 20px 60px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+  .card{background:var(--card);border-radius:10px;overflow:hidden;cursor:pointer;border:1px solid transparent;transition:.15s;display:flex;flex-direction:column}
+  .card:hover{border-color:var(--acc);transform:translateY(-2px)}
+  .thumb{position:relative;aspect-ratio:1/1.42;background:#0b0d11 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#3a4250;font-size:12px}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .badge{position:absolute;left:6px;top:6px;background:rgba(10,12,16,.88);padding:3px 8px;border-radius:6px;
+    font-size:11.5px;font-weight:800;letter-spacing:.5px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.75);
+    border:1px solid rgba(255,255,255,.12);box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  .badge.tags{left:auto;right:6px;background:rgba(255,92,92,.95);color:#fff;font-weight:700;border-color:rgba(255,255,255,.2)}
+  .thumb.nocov{height:104px;display:flex;align-items:center;justify-content:center;background:#141b26}
+  .thumb.nocov .ntag{font-size:13px;font-weight:700;color:#8ea0b8;letter-spacing:1px}
+  .morewrap{display:flex;justify-content:center;padding:14px 0 30px}
+  .more{background:#1b2330;color:var(--fg);border:1px solid #2b3547;border-radius:8px;padding:10px 22px;
+    font-size:13px;cursor:pointer}
+  .more:hover{border-color:var(--ac);color:var(--ac)}
+  .meta{padding:8px 9px 10px}
+  .code{font-weight:700;font-size:13px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ttl{color:var(--dim);font-size:11.5px;height:32px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:2px}
+  .ep{color:#5d6673;font-size:11px;margin-top:4px}
+
+  .empty{color:var(--dim);text-align:center;padding:80px 0}
+
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:24px}
+  #modal.on{display:flex}
+  .sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(880px,100%);max-height:88vh;overflow:auto;display:flex;gap:20px;padding:20px}
+  .sheet .cover{width:260px;flex:0 0 260px}
+  .sheet .cover img{width:100%;border-radius:10px;display:block}
+  .sheet .body{flex:1;min-width:0}
+  .sheet h2{margin:0 0 4px;font-size:20px}
+  .sheet .sub{color:var(--dim);font-size:12.5px;margin-bottom:12px;word-break:break-all}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+  .chip{background:#222834;color:#c3cad6;padding:3px 9px;border-radius:999px;font-size:12px}
+  .chip.g{background:#2a1d22;color:#ffb3b3}
+  .row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+  button{padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#232a34;color:var(--txt);cursor:pointer;font-size:13px}
+  button:hover{border-color:var(--acc2)}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+  .magnet{font-family:Consolas,monospace;font-size:11.5px;color:#9fb4cc;background:#0b0d11;padding:8px;border-radius:6px;word-break:break-all;max-height:72px;overflow:auto}
+  .eplist{margin-top:10px;max-height:34vh;overflow:auto;border-top:1px solid var(--line);padding-top:8px}
+  .epitem{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:5px;font-size:12px;color:#b9c1cd;cursor:pointer}
+  .epitem:hover{background:#222834;color:#fff}
+  .epplay{color:var(--acc);font-size:10px;flex:0 0 12px}
+  .epname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .epsize{color:#5d6673;flex:0 0 auto}
+  .playbtn{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;
+    background:rgba(255,92,92,.94);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:13px;padding-left:3px;opacity:0;transition:.15s;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  .card:hover .playbtn{opacity:1}
+  .playbtn:hover{transform:scale(1.08)}
+  .seenbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.55)}
+  .seenbar i{display:block;height:100%;background:var(--acc);box-shadow:0 0 8px rgba(255,92,92,.8)}
+  .hbtns{display:flex;gap:5px;margin-top:7px;align-items:center}
+  .hbtns button{padding:4px 10px;font-size:12px;border-radius:6px}
+  .hbtns .ghost{background:transparent;border-color:transparent;color:#68717f;padding:4px 6px}
+  .hbtns .ghost:hover{color:var(--acc);border-color:var(--line)}
+  .close{position:absolute;right:26px;top:26px;font-size:22px;cursor:pointer;color:#9aa3b2}
+  #warn{display:none;background:#3a2a12;color:#ffcf8b;padding:8px 20px;font-size:12.5px;border-bottom:1px solid #6b4d1d}
+  #warn b{color:#ffb84d}
+  .mtag,.side-close{display:none}
+
+  @media (max-width: 820px){
+    header{padding:10px 12px;gap:8px;flex-wrap:wrap}
+    .logo{font-size:15px}
+    .stats{display:none}
+    .mtag{display:flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:8px;
+      background:#20262f;color:#c3cad6;font-size:13px;cursor:pointer;border:1px solid var(--line)}
+    .tabs{order:3;width:100%;margin-left:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .tab{flex:0 0 auto;padding:6px 13px;font-size:13px}
+    #q{order:4;width:calc(100% - 96px)}
+    #sort{order:5;width:88px}
+    #main{flex-direction:column}
+    aside{position:fixed;top:0;left:0;bottom:0;width:82%;max-width:320px;z-index:70;
+      transform:translateX(-102%);transition:transform .22s ease;box-shadow:8px 0 24px rgba(0,0,0,.5)}
+    aside.open{transform:none}
+    .side-close{display:block;position:absolute;right:10px;top:8px;font-size:20px;color:#8b94a3;cursor:pointer;padding:2px 8px}
+    #scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:65}
+    #scrim.on{display:block}
+    #list{padding:10px 10px 40px}
+    .grid{grid-template-columns:repeat(2,1fr);gap:10px}
+    .meta{padding:6px 7px 8px}
+    .code{font-size:12px}
+    .ttl{font-size:11px;height:30px}
+    .badge{font-size:10px;padding:2px 6px}
+    .playbtn{opacity:1;width:30px;height:30px;font-size:12px}
+    .hbtns button{font-size:11px;padding:3px 8px}
+    #modal{padding:8px;align-items:stretch}
+    .sheet{flex-direction:column;padding:14px;gap:12px;max-height:93vh;width:100%;
+      min-width:0;max-width:100%;overflow-x:hidden;align-self:center}
+    .sheet *{max-width:100%;overflow-wrap:anywhere}
+    .sheet .body{width:100%;min-width:0}
+    .sheet .cover{width:100%;flex:none;max-height:30vh;overflow:hidden;display:flex;justify-content:center}
+    .sheet .cover img{max-height:34vh;width:auto;max-width:100%;object-fit:contain}
+    .sheet h2{font-size:17px}
+    .sheet .sub{font-size:12px}
+    .eplist{max-height:38vh}
+    .row button{padding:7px 11px;font-size:12.5px}
+  }
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#2b323d;border-radius:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">本地<span>媒体库</span></div>
+    <div class="stats" id="stats"></div>
+    <div class="mtag" id="mtag">🏷 标签</div>
+    <div class="tabs">
+      <div class="tab on" data-tab="av">影片</div>
+      <div class="tab" data-tab="anime">番剧</div>
+      <div class="tab" data-tab="recent">最近</div>
+      <div class="tab" data-tab="bad">未识别</div>
+    </div>
+    <div class="spacer"></div>
+    <input type="search" id="q" placeholder="搜索番号 / 标题 / 演员…">
+    <select id="sort">
+      <option value="date">按日期</option>
+      <option value="code">按番号</option>
+      <option value="size">按大小</option>
+    </select>
+  </header>
+  <div id="warn">你现在是直接打开的 html（file:// 模式）：封面正常，但<b>播放/打开文件夹/观看记录</b>需要本地服务在运行。正确方式是双击索引目录里的 <b>启动.bat</b>（或运行 python serve.py）。</div>
+  <div id="main">
+    <div id="scrim"></div>
+    <aside>
+      <div class="side-close" id="sideclose">✕</div>
+      <div class="side-head"><b>标签</b><span class="clear" id="clear">清空</span></div>
+      <div id="tagbox"></div>
+    </aside>
+    <div id="list"><div class="grid" id="grid"></div></div>
+  </div>
+</div>
+
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script src="data.js"></script>
+<script>
+const D = window.DATA || {av:[],anime:[],av_bad:[],loose:[],tagCount:{},genreCount:{}};
+let tab = 'av', sel = new Set(), kw = '', sortBy = 'date', badLimit = 300;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtSize = b => !b ? '' : b >= 1073741824 ? (b/1073741824).toFixed(1)+' GB' : (b/1048576).toFixed(0)+' MB';
+const IS_FILE = location.protocol === 'file:';
+const TOKEN = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('mk_t') || '';
+if (TOKEN) sessionStorage.setItem('mk_t', TOKEN);
+const img = p => {
+  if (!p) return '';
+  if (/^https?:/i.test(p)) return p;
+  if (IS_FILE) return 'file:///' + encodeURI(p.replace(/\\/g, '/'));
+  return 'img?p=' + encodeURIComponent(p) + (TOKEN ? '&t=' + encodeURIComponent(TOKEN) : '');
+};
+
+const API = IS_FILE ? 'http://127.0.0.1:8777' : '';
+let HIST = [];
+const HISTORY_MAX = 60;
+
+function ago(ts){
+  if (!ts) return '';
+  const d = Math.floor(Date.now()/1000 - ts);
+  if (d < 60) return '刚刚';
+  if (d < 3600) return Math.floor(d/60) + ' 分钟前';
+  if (d < 86400) return Math.floor(d/3600) + ' 小时前';
+  if (d < 172800) return '昨天';
+  if (d < 2592000) return Math.floor(d/86400) + ' 天前';
+  const dt = new Date(ts * 1000);
+  return (dt.getMonth()+1) + '月' + dt.getDate() + '日';
+}
+
+function histFor(key){
+  if (!key) return null;
+  const k = String(key).toLowerCase();
+  return HIST.find(h => String(h.key||'').toLowerCase() === k) || null;
+}
+
+// 一条历史记录 -> 可播放的目标
+function histTarget(h){
+  if (h.k === 'anime'){
+    const a = D.anime.find(x => x.folder === h.f);
+    if (a && a.episodes && a.episodes[h.ep]) return a.episodes[h.ep].path;
+  }
+  return h.key;
+}
+function histNext(h){
+  if (h.k !== 'anime') return null;
+  const a = D.anime.find(x => x.folder === h.f);
+  if (!a || !a.episodes) return null;
+  const nx = a.episodes[h.ep + 1];
+  return nx ? nx : null;
+}
+
+function metaOf(it, ep){
+  if (tab === 'av')
+    return {k:'av', t: it.code || '', s: it.title || '', c: it.cover || '', ep:0, n:1};
+  const i = ep || 0;
+  return {k:'anime', t: it.title_cn || it.title || '', s: it.title_jp || '',
+          c: it.cover || '', f: it.folder, ep: i, n: it.n_ep || 0};
+}
+
+function pool(){
+  if (tab === 'av') return D.av;
+  if (tab === 'anime') return D.anime;
+  if (tab === 'recent') return HIST;
+  return D.av_bad;
+}
+
+function tagsOf(it){
+  if (tab === 'recent') return [];
+  if (tab === 'anime') return (it.genres || []).concat(it.tags || []).filter((v,i,a)=>a.indexOf(v)===i);
+  return it.tags || [];
+}
+
+function renderTags(){
+  if (tab === 'recent'){
+    $('#tagbox').innerHTML = '<div class="empty" style="padding:20px;font-size:12px;line-height:1.6">播放记录按时间倒序<br>点卡片继续看</div>';
+    return;
+  }
+  const counts = {};
+  pool().forEach(it => tagsOf(it).forEach(t => counts[t] = (counts[t]||0)+1));
+  const arr = Object.entries(counts).sort((a,b)=> b[1]-a[1]);
+  $('#tagbox').innerHTML = arr.map(([t,n]) =>
+    `<div class="tag ${sel.has(t)?'on':''}" data-t="${esc(t)}"><span>${esc(t)}</span><span class="n">${n}</span></div>`
+  ).join('') || '<div class="empty" style="padding:20px;font-size:12px">暂无标签</div>';
+}
+
+function filtered(){
+  let a = pool().slice();
+  if (kw){
+    const k = kw.toLowerCase();
+    a = a.filter(it => JSON.stringify([it.code,it.title,it.actors,it.folder,it.name,it.t,it.s]).toLowerCase().includes(k));
+  }
+  if (tab === 'recent'){
+    a.sort((x,y) => (y.ts||0) - (x.ts||0));
+    return a;
+  }
+  if (sel.size){
+    a = a.filter(it => { const t = new Set(tagsOf(it)); return [...sel].every(x => t.has(x)); });
+  }
+  if (tab === 'bad'){ a.sort((x,y) => (y.size||0)-(x.size||0)); return a; }
+  const key = it => sortBy==='code' ? (it.code||it.folder||it.name||'') : sortBy==='size' ? -(it.size||0) : (it.date||'');
+  a.sort((x,y)=> sortBy==='size' ? (x.size||0)-(y.size||0) : String(key(x)).localeCompare(String(key(y))));
+  if (sortBy !== 'size') a.reverse();
+  return a;
+}
+
+const ACTS = [];
+const reg = (p, meta) => { ACTS.push({p, meta}); return ACTS.length - 1; };
+const playPath = it => (tab === 'av' || tab === 'bad') ? (it.video || '')
+  : (it.episodes && it.episodes[0] ? it.episodes[0].path : '');
+const findItem = el => {
+  const cd = el.closest('.card');
+  if (!cd) return null;
+  return pool().find(x => (x.code||x.folder||x.name) === cd.dataset.code) || null;
+};
+
+function card(it){
+  const isAnime = tab === 'anime', isBad = tab === 'bad';
+  const cov = isBad ? '' : it.cover;
+  const code = isBad ? (it.title || it.name) : (isAnime ? (it.title_cn || it.title) : it.code);
+  const title = isBad ? (it.tags || []).join(' / ')
+    : (isAnime ? (it.title_jp || '') : it.title);
+  let sub = isAnime ? (it.n_ep + ' 集 · ' + fmtSize(it.size)) :
+            (isBad ? fmtSize(it.size) : ((it.tags||[]).slice(0,2).join(' / ')));
+  const h = isAnime ? HIST.find(x => x.f && x.f === it.folder) : histFor(it.video);
+  if (h) sub = '上次看到 ' + (isAnime ? ('第 ' + (h.ep + 1) + ' 集 · ') : '') + ago(h.ts);
+  const playable = !!playPath(it);
+  return `<div class="card" data-code="${esc(it.code||it.folder||it.name)}">
+    <div class="thumb${(isBad&&!cov)?" nocov":""}">
+      ${cov?`<img loading="lazy" src="${esc(img(cov))}" onerror="this.style.display='none'">`:''}
+      ${(isBad&&!cov)?`<div class="ntag">${esc((it.tags||['未分类'])[0])}</div>`:''}
+      ${isAnime?'':(isBad?'':`<div class="badge">${esc(it.code||'?')}</div>`)}
+      ${(!isBad && it.tags && it.tags.length)?`<div class="badge tags">${it.tags.length} 标签</div>`:''}
+      ${h?`<div class="seenbar"><i style="width:${isAnime? Math.min(100, Math.round((h.ep+1)/(it.n_ep||1)*100)) : 100}%"></i></div>`:''}
+      ${playable?'<div class="playbtn" data-play="1" title="播放">▶</div>':''}
+    </div>
+    <div class="meta">
+      <div class="code">${esc(code)}</div>
+      <div class="ttl">${esc(title)}</div>
+      <div class="ep">${esc(sub)}</div>
+    </div>
+  </div>`;
+}
+
+function histCard(h){
+  const nx = histNext(h);
+  const cover = h.c ? `<img loading="lazy" src="${esc(img(h.c))}" onerror="this.style.display='none'">` : '';
+  return `<div class="card hcard" data-hist="${esc(h.key)}">
+    <div class="thumb${(isBad&&!cov)?" nocov":""}">
+      ${cover}
+      ${h.k === 'anime' ? `<div class="badge">第 ${(h.ep||0)+1} 集</div>` : ''}
+      <div class="playbtn" data-hist-play="1" title="继续看">▶</div>
+    </div>
+    <div class="meta">
+      <div class="code">${esc(h.t || '')}</div>
+      <div class="ttl">${esc(h.s || '')}</div>
+      <div class="ep">${esc(ago(h.ts))}${h.plays ? ' · 看过 ' + h.plays + ' 次' : ''}</div>
+      <div class="hbtns">
+        <button data-hist-play="1" class="primary">继续</button>
+        ${nx ? '<button data-hist-next="1">下一集</button>' : ''}
+        <button data-hist-del="1" class="ghost" title="从记录移除">✕</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const a = filtered();
+  if (tab === 'recent'){
+    $('#grid').innerHTML = a.length ? a.map(histCard).join('')
+      : '<div class="empty">还没有播放记录<br><span style="font-size:12px">去「影片」或「番剧」里点播放，这里就会自动记下来</span></div>';
+  } else if (tab === 'bad'){
+    const shown = a.slice(0, badLimit);
+    let html = shown.length ? shown.map(card).join('') : '<div class="empty">没有匹配的文件</div>';
+    if (a.length > shown.length){
+      html += `<div class="morewrap"><button class="more" onclick="badLimit+=300;render()">显示更多（还有 ${a.length - shown.length} 个）</button></div>`;
+    }
+    $('#grid').innerHTML = html;
+  } else {
+    $('#grid').innerHTML = a.length ? a.map(card).join('') : '<div class="empty">没有匹配的内容</div>';
+  }
+  renderTags();
+  const s = D;
+  $('#stats').textContent = tab==='av'
+    ? `${s.av.length} 部已整理 · ${s.av_bad.length} 个未识别文件`
+    : tab==='anime'
+    ? `${s.anime.length} 部番剧 · ${s.anime.reduce((n,x)=>n+x.n_ep,0)} 个文件`
+    : tab==='recent'
+    ? `${HIST.length} 条播放记录`
+    : `${s.av_bad.length} 个文件未能识别番号 · 按标题关键词归的类`;
+}
+
+function openSheet(it){
+  const isAnime = tab === 'anime', isBad = tab === 'bad';
+  if (isBad){
+    const iDir = reg(it.dir || ''), iVid = reg(it.video || '');
+    $('#sheet').innerHTML = `<div class="body"><h2>${esc(it.title||it.name||'')}</h2>
+      <div class="sub">${esc(it.dir||'')}</div>
+      <div class="sub">${fmtSize(it.size)} · ${(it.tags||[]).join(' / ')||'无标签'}</div>
+      <div class="row">
+        ${it.video ? `<button class="primary" onclick="act('play',ACTS[${iVid}])">▶ 播放</button>` : ''}
+        <button onclick="act('open',ACTS[${iDir}])">打开文件夹</button>
+      </div>
+      <div class="sub" style="word-break:break-all;font-size:12px">${esc(it.name||'')}</div></div>`;
+    $('#modal').classList.add('on'); return;
+  }
+  if (isAnime){
+    const rows = (it.episodes||[]).slice(0,400).map((e, i) => {
+      const idx = reg(e.path, metaOf(it, i));
+      return `<div class="epitem" onclick="act('play',ACTS[${idx}])">
+        <span class="epplay">▶</span>
+        <span class="epname">${esc(e.rel)}</span>
+        <span class="epsize">${fmtSize(e.size)}</span></div>`;
+    }).join('');
+    const iDir = reg(it.dir);
+    const iFirst = (it.episodes && it.episodes.length) ? reg(it.episodes[0].path, metaOf(it, 0)) : -1;
+    const hIt = HIST.find(x => x.f === it.folder);
+    const iCont = hIt ? reg(histTarget(hIt), metaOf(it, hIt.ep)) : -1;
+    const iNext = hIt && histNext(hIt) ? reg(histNext(hIt).path, metaOf(it, hIt.ep + 1)) : -1;
+    $('#sheet').innerHTML = `
+      <div class="cover">${it.cover?`<img src="${esc(img(it.cover))}">`:''}</div>
+      <div class="body">
+        <h2>${esc(it.title_cn||it.title)}</h2>
+        <div class="sub">${esc(it.title_jp||'')}<br>${esc(it.date||'')} · ${esc(it.platform||'')} · ★ ${esc(it.rating||'-')} · ${it.n_ep} 集 · ${fmtSize(it.size)}</div>
+        <div class="chips">${(it.genres||[]).map(t=>`<span class="chip g">${esc(t)}</span>`).join('')}
+          ${(it.tags||[]).filter(t=>!(it.genres||[]).includes(t)).slice(0,18).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>
+        <div class="row">
+          ${iCont >= 0 ? `<button class="primary" onclick="act('play',ACTS[${iCont}])">▶ 继续第 ${hIt.ep+1} 集</button>`
+                       : (iFirst >= 0 ? `<button class="primary" onclick="act('play',ACTS[${iFirst}])">▶ 播放第一集</button>` : '')}
+          ${iNext >= 0 ? `<button onclick="act('play',ACTS[${iNext}])">下一集</button>` : ''}
+          ${(iCont >= 0 || iFirst >= 0) ? `<button onclick="openWatch(ACTS[${iCont >= 0 ? iCont : iFirst}])">📱 手机播放</button>` : ''}
+          <button onclick="act('open',ACTS[${iDir}])">打开文件夹</button>
+          ${it.bgm_url?`<button onclick="window.open('${esc(it.bgm_url)}')">Bangumi</button>`:''}
+        </div>
+        <div class="eplist">${rows}</div>
+      </div>`;
+    $('#modal').classList.add('on'); return;
+  }
+  const iDir = reg(it.dir);
+  const iVid = it.video ? reg(it.video, metaOf(it)) : -1;
+  const iMag = it.magnet ? reg(it.magnet) : -1;
+  const iUrl = it.url ? reg(it.url) : -1;
+  $('#sheet').innerHTML = `
+    <div class="cover">${it.cover?`<img src="${esc(img(it.cover))}">`:''}</div>
+    <div class="body">
+      <h2>${esc(it.code)}</h2>
+      <div class="sub">${esc(it.title)}<br>${esc(it.date||'')} ${it.size?'· '+fmtSize(it.size):''} ${it.n_magnet?'· '+it.n_magnet+' 条磁力':''}</div>
+      <div class="chips">${(it.tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>
+      <div class="sub">演员：${esc((it.actors||[]).join(' / ')||'—')}</div>
+      ${it.magnet?`<div class="magnet">${esc(it.magnet)}</div>`:''}
+      <div class="row">
+        ${iVid >= 0 ? `<button class="primary" onclick="act('play',ACTS[${iVid}])">▶ 播放</button>` : ''}
+        ${iVid >= 0 ? `<button onclick="openWatch(ACTS[${iVid}])">📱 手机播放</button>` : ''}
+        <button onclick="act('open',ACTS[${iDir}])">打开文件夹</button>
+        ${iMag >= 0 ? `<button onclick="act('copy',ACTS[${iMag}])">复制磁力</button>` : ''}
+        ${iUrl >= 0 ? `<button onclick="window.open(ACTS[${iUrl}])">JavBus</button>` : ''}
+      </div>
+    </div>`;
+  $('#modal').classList.add('on');
+}
+
+async function act(kind, arg){
+  const p = typeof arg === 'string' ? arg : (arg && arg.p);
+  const meta = (arg && arg.meta) || null;
+  if (!p) return;
+  if (kind === 'copy'){
+    try { await navigator.clipboard.writeText(p); } catch(e) { prompt('复制这段：', p); }
+    return;
+  }
+  try{
+    const q = new URLSearchParams({p});
+    if (meta) q.set('m', JSON.stringify(meta));
+    if (TOKEN) q.set('t', TOKEN);
+    const r = await fetch(API + '/' + kind + '?' + q.toString());
+    const j = await r.json();
+    if (!j.ok){ alert('没能打开：' + (j.err || '未知错误') + '\n\n' + p); return; }
+    if (j.item){
+      HIST = [j.item].concat(HIST.filter(h => String(h.key).toLowerCase() !== String(j.item.key).toLowerCase()));
+      if (HIST.length > HISTORY_MAX) HIST = HIST.slice(0, HISTORY_MAX);
+      if (tab === 'recent') render();
+    }
+  }catch(err){
+    alert('本地服务没在运行（或已停止）。\n请先运行 启动.bat（或 python serve.py），然后刷新本页。');
+  }
+}
+
+function openWatch(arg){
+  const p = typeof arg === 'string' ? arg : (arg && arg.p);
+  if (!p) return;
+  const u = API + '/watch?p=' + encodeURIComponent(p) + '&q=720'
+          + (TOKEN ? '&t=' + encodeURIComponent(TOKEN) : '');
+  window.open(u, '_blank');
+}
+
+async function loadHistory(){  try{
+    const r = await fetch(API + '/history' + (TOKEN ? '?t=' + encodeURIComponent(TOKEN) : ''), {cache:'no-store'});
+    const j = await r.json();
+    if (Array.isArray(j.items)){
+      HIST = j.items;
+      render();
+    }
+  }catch(e){ /* 服务没起, 就先空着 */ }
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest('#mtag')){
+    document.querySelector('aside').classList.add('open');
+    document.getElementById('scrim').classList.add('on');
+    return;
+  }
+  if (e.target.closest('#sideclose') || e.target.id === 'scrim'){
+    document.querySelector('aside').classList.remove('open');
+    document.getElementById('scrim').classList.remove('on');
+    return;
+  }
+  const tabEl = e.target.closest('.tab');
+  if (tabEl){
+    tab = tabEl.dataset.tab; sel.clear();
+    [...document.querySelectorAll('.tab')].forEach(t=>t.classList.toggle('on', t===tabEl));
+    if (tab === 'recent') loadHistory();
+    render(); return;
+  }
+  const tg = e.target.closest('.tag');
+  if (tg){
+    const t = tg.dataset.t;
+    sel.has(t) ? sel.delete(t) : sel.add(t);
+    render();
+    if (window.innerWidth <= 820){
+      document.querySelector('aside').classList.remove('open');
+      document.getElementById('scrim').classList.remove('on');
+    }
+    return;
+  }
+  if (e.target.id === 'clear'){ sel.clear(); render(); return; }
+
+  // 最近观看卡片
+  const hc = e.target.closest('.hcard');
+  if (hc){
+    const key = hc.dataset.hist;
+    const h = HIST.find(x => x.key === key);
+    if (!h) return;
+    if (e.target.closest('[data-hist-del]')){
+      HIST = HIST.filter(x => x.key !== key);
+      fetch(API + '/history/remove?p=' + encodeURIComponent(key) + (TOKEN ? '&t=' + encodeURIComponent(TOKEN) : '')).catch(()=>{});
+      render(); return;
+    }
+    if (e.target.closest('[data-hist-next]')){
+      const nx = histNext(h);
+      if (nx) act('play', {p: nx.path, meta: {k:'anime', t:h.t, s:h.s, c:h.c, f:h.f, ep:h.ep+1, n:h.n}});
+      return;
+    }
+    act('play', {p: histTarget(h), meta: {k:h.k, t:h.t, s:h.s, c:h.c, f:h.f, ep:h.ep, n:h.n}});
+    return;
+  }
+
+  const pb = e.target.closest('.playbtn');
+  if (pb){
+    const it0 = findItem(pb);
+    if (it0){
+      if (tab === 'av') act('play', {p: it0.video, meta: metaOf(it0)});
+      else {
+        const h0 = HIST.find(x => x.f === it0.folder);
+        const ep = h0 ? h0.ep : 0;
+        const e2 = (it0.episodes||[])[ep];
+        if (e2) act('play', {p: e2.path, meta: metaOf(it0, ep)});
+      }
+    }
+    return;
+  }
+
+  const cd = e.target.closest('.card');
+  if (cd){
+    const key = cd.dataset.code;
+    const it = pool().find(x => (x.code||x.folder||x.name) === key);
+    if (it) openSheet(it); return;
+  }
+  if (e.target.id === 'modal' || e.target.classList.contains('close')) $('#modal').classList.remove('on');
+});
+$('#q').addEventListener('input', e => { kw = e.target.value.trim(); render(); });
+$('#sort').addEventListener('change', e => { sortBy = e.target.value; render(); });
+if (IS_FILE) document.getElementById('warn').style.display = 'block';
+if (/^#(anime|bad|recent)$/.test(location.hash)){
+  tab = location.hash.slice(1);
+  [...document.querySelectorAll('.tab')].forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
+}
+render();
+loadHistory();
+// 深链: ?sheet=0 直接打开当前列表里的第 N 条
+{
+  const sp = new URLSearchParams(location.search).get('sheet');
+  if (sp !== null){
+    const i = parseInt(sp, 10);
+    const arr = filtered();
+    if (arr[i]) openSheet(arr[i]);
+  }
+}
+</script>
+</body>
+</html>

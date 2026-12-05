@@ -1,0 +1,39 @@
+# 生成物 / 运行时文件：不进仓库
+data.js
+covers/
+history.json
+token.txt
+auth.txt
+javdb_cookie.txt
+
+# 进度与日志
+*.jsonl
+*.jsonl.bak*
+*.log
+serve_log.txt
+隧道日志.txt
+隧道地址.txt
+访问地址.txt
+
+# 缓存
+__pycache__/
+*.pyc
+
+# 媒体文件（防止误传）
+*.mp4
+*.mkv
+*.avi
+*.wmv
+*.rmvb
+*.mov
+*.ts
+*.m2ts
+*.iso
+*.jpg
+*.jpeg
+*.png
+*.nfo
+
+# 例外：文档与示例封面
+!docs/**/*.png
+!docs/**/*.jpg
